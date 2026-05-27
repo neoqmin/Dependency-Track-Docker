@@ -1,0 +1,124 @@
+version: "3.9"
+
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: sca-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: dtrack
+      POSTGRES_PASSWORD: dtrackpassword
+      POSTGRES_DB: dtrack
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - sca-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: sca-redis
+    restart: unless-stopped
+    networks:
+      - sca-net
+
+  dependency-track:
+    build:
+      context: ./dependency-track
+      dockerfile: Dockerfile.build
+    image: dependencytrack/apiserver:local
+    container_name: dependency-track
+    restart: unless-stopped
+    depends_on:
+      - postgres
+    environment:
+      ALPINE_DATABASE_MODE: external
+      ALPINE_DATABASE_URL: jdbc:postgresql://postgres:5432/dtrack
+      ALPINE_DATABASE_DRIVER: org.postgresql.Driver
+      ALPINE_DATABASE_USERNAME: dtrack
+      ALPINE_DATABASE_PASSWORD: dtrackpassword
+
+      EXTRA_JAVA_OPTIONS: >
+        -Xms4g
+        -Xmx4g
+
+    ports:
+      - "8080:8080"
+    volumes:
+      - dependency-track-data:/data
+    networks:
+      - sca-net
+
+  dependency-track-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.build
+    image: dependencytrack/frontend:local
+    container_name: dependency-track-frontend
+    restart: unless-stopped
+    depends_on:
+      - dependency-track
+    environment:
+      API_BASE_URL: http://localhost:8080
+    ports:
+      - "8081:8080"
+    networks:
+      - sca-net
+
+  trivy:
+    image: aquasec/trivy:0.64.1
+    container_name: trivy-server
+    restart: unless-stopped
+    command: server --listen 0.0.0.0:4954
+    ports:
+      - "4954:4954"
+    volumes:
+      - trivy-cache:/root/.cache/trivy
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - sca-net
+
+  prometheus:
+    image: prom/prometheus:v3.4.2
+    container_name: prometheus
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      - sca-net
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    container_name: alertmanager
+    restart: unless-stopped
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml
+    networks:
+      - sca-net
+
+  grafana:
+    image: grafana/grafana:12.0.2
+    container_name: grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - grafana-storage:/var/lib/grafana
+    networks:
+      - sca-net
+
+networks:
+  sca-net:
+
+volumes:
+  postgres_data:
+  dependency-track-data:
+  trivy-cache:
+  grafana-storage:

@@ -1,0 +1,10 @@
+route:
+  receiver: telegram
+
+receivers:
+  - name: telegram
+    telegram_configs:
+      - bot_token: "8956102995:AAF_EeYkgk2575XdprJgqxuAYKcq1dKIu4k"
+        chat_id: 8228965448
+        message: |
+          🚨 Critical Vulnerability Detected

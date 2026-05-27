@@ -1,0 +1,9 @@
+[submodule "dependency-track"]
+	path = dependency-track
+	url = https://github.com/DependencyTrack/dependency-track.git
+[submodule "frontend"]
+	path = frontend
+	url = https://github.com/DependencyTrack/frontend.git
+[submodule "dtrack-submit"]
+	path = dtrack-submit
+	url = ./dtrack-submit
