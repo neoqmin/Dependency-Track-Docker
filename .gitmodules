@@ -6,4 +6,4 @@
 	url = https://github.com/DependencyTrack/frontend.git
 [submodule "dtrack-submit"]
 	path = dtrack-submit
-	url = ./dtrack-submit
+	url = https://github.com/neoqmin/Dependency-Track-Submit.git
